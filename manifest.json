@@ -2,7 +2,7 @@
   "name": "Buku Keuangan v3.0",
   "short_name": "BukuKeuangan",
   "description": "Aplikasi pencatatan keuangan pribadi dan sinkronisasi Google Sheet.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
