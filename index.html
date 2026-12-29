@@ -2775,11 +2775,11 @@
       let accBalance = 0;
       if (loan.accountId) {
         const acc = this.state.accounts.find(a => a.id === loan.accountId);
-        accBalance = acc ? (Number(acc.balance) || 0) : 0;
+        accBalance = acc ? this.getAccountBalance(acc.id) : 0;
       } else {
         accBalance = this.state.accounts
           .filter(a => a.bookId === this.state.activeBookId)
-          .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+          .reduce((s, a) => s + this.getAccountBalance(a.id), 0);
       }
       const shortfall = Math.max(0, nextRow.total - accBalance);
       return { isDone: false, nextRow, daysLeft, accBalance, shortfall, totalMonths: sched.length, paidMonths: paid };
@@ -2797,7 +2797,7 @@
       if (!sel) return;
       const accs = this.state.accounts.filter(a => a.bookId === this.state.activeBookId);
       sel.innerHTML = `<option value="">-- Total Saldo Semua Dompet --</option>` +
-        accs.map(a => `<option value="${a.id}">${this.esc(a.name)} (${this.formatRp(a.balance)})</option>`).join('');
+        accs.map(a => `<option value="${a.id}">${this.esc(a.name)} (${this.formatRp(this.getAccountBalance(a.id))})</option>`).join('');
       sel.value = selectedId || '';
     };
 
@@ -2919,7 +2919,7 @@
       const msg = `Catat pembayaran angsuran ke-${info.nextRow.month} ${loan.bankName} sebesar ${this.formatRp(amt)} dari ${acc.name}?`;
       if (!confirm(msg)) return;
 
-      acc.balance = (Number(acc.balance) || 0) - amt;
+      // saldo otomatis terhitung dinamis oleh getAccountBalance() dari riwayat transaksi
       this.state.transactions.unshift({
         id: this.uid('t'),
         bookId: this.state.activeBookId,
