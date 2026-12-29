@@ -990,7 +990,7 @@
           const gasInput = document.getElementById('inputGasUrl');
           if (gasInput) gasInput.value = savedGasUrl;
 
-          this.updateToggleUI('btnAutoSync', 'dotAutoSync', localStorage.getItem(AUTO_SYNC_KEY) === 'true', 'bg-blue-600');
+          this.updateToggleUI('btnAutoSync', 'dotAutoSync', localStorage.getItem(AUTO_SYNC_KEY) === null ? true : localStorage.getItem(AUTO_SYNC_KEY) === 'true', 'bg-blue-600');
           this.updateToggleUI('btnAutoPull', 'dotAutoPull', localStorage.getItem(AUTO_PULL_KEY) === 'true', 'bg-emerald-600');
           this.setSyncStatus(savedGasUrl ? 'Siap tersinkron' : 'Belum terhubung', savedGasUrl ? 'emerald' : 'slate');
 
@@ -1121,7 +1121,8 @@
       },
       scheduleAutoSync() {
         const gasUrl = (localStorage.getItem(GAS_URL_KEY) || '').trim();
-        const autoEnabled = localStorage.getItem(AUTO_SYNC_KEY) === 'true';
+        const autoPref = localStorage.getItem(AUTO_SYNC_KEY);
+        const autoEnabled = autoPref === null ? true : autoPref === 'true';
         if (!gasUrl || !autoEnabled || !navigator.onLine) return;
 
         clearTimeout(this.autoSyncTimer);
@@ -1130,6 +1131,15 @@
           this.syncToDrive(true);
         }, 2500);
       },
+      // Otomatis kirim ulang saat sinyal internet kembali aktif
+      _bindOnlineSync: (() => {
+        window.addEventListener('online', () => {
+          if (typeof app !== 'undefined' && app.scheduleAutoSync) {
+            app.scheduleAutoSync();
+          }
+        });
+        return true;
+      })(),
 
       /* ===== HELPERS ===== */
       esc(str) {
