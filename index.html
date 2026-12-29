@@ -3047,8 +3047,47 @@
       const wrap = document.getElementById('ui-list-debts');
       if (!wrap) return;
 
-      const loansCount = this.getLoans().filter(l => l.bookId === this.state.activeBookId).length;
-      const debtsCount = this.state.debts.filter(d => d.bookId === this.state.activeBookId).length;
+      const activeDebts = this.state.debts.filter(d => d.bookId === this.state.activeBookId);
+      const activeLoans = this.getLoans().filter(l => l.bookId === this.state.activeBookId);
+      const loansCount = activeLoans.length;
+      const debtsCount = activeDebts.length;
+
+      // Hitung Total Ringkasan
+      const totalHutangUmum = activeDebts
+        .filter(d => d.type === 'hutang' && d.status !== 'paid')
+        .reduce((s, d) => s + (Number(d.amount) || 0), 0);
+      const totalPiutangUmum = activeDebts
+        .filter(d => d.type === 'piutang' && d.status !== 'paid')
+        .reduce((s, d) => s + (Number(d.amount) || 0), 0);
+      const totalSisaLoan = activeLoans.reduce((sum, l) => {
+        const sched = this.calcLoanSchedule(l);
+        const paid = Math.max(0, parseInt(l.paidMonths, 10) || 0);
+        if (paid >= sched.length) return sum;
+        if (paid === 0) return sum + (Number(l.principal) || 0);
+        return sum + (Number(sched[paid - 1].remaining) || 0);
+      }, 0);
+      const totalKewajiban = totalHutangUmum + totalSisaLoan;
+
+      const summaryHtml = `
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="surface bg-white dark:bg-slate-800 rounded-2xl p-3 border border-rose-100 dark:border-rose-900/40 shadow-sm">
+            <p class="text-[10px] font-bold text-rose-500 uppercase tracking-wide">Hutang Pribadi</p>
+            <p class="text-sm font-extrabold text-main mt-0.5">${this.formatRp(totalHutangUmum)}</p>
+          </div>
+          <div class="surface bg-white dark:bg-slate-800 rounded-2xl p-3 border border-emerald-100 dark:border-emerald-900/40 shadow-sm">
+            <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-wide">Piutang (Aktif)</p>
+            <p class="text-sm font-extrabold text-main mt-0.5">${this.formatRp(totalPiutangUmum)}</p>
+          </div>
+          <div class="surface bg-white dark:bg-slate-800 rounded-2xl p-3 border border-blue-100 dark:border-blue-900/40 shadow-sm">
+            <p class="text-[10px] font-bold text-blue-600 uppercase tracking-wide">Sisa Pokok Bank</p>
+            <p class="text-sm font-extrabold text-main mt-0.5">${this.formatRp(totalSisaLoan)}</p>
+          </div>
+          <div class="surface bg-gradient-to-br from-rose-600 to-rose-500 text-white rounded-2xl p-3 shadow-sm">
+            <p class="text-[10px] font-bold text-rose-100 uppercase tracking-wide">Total Kewajiban</p>
+            <p class="text-sm font-extrabold mt-0.5">${this.formatRp(totalKewajiban)}</p>
+          </div>
+        </div>
+      `;
 
       const tabsHtml = `
         <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl gap-1 mb-3">
@@ -3059,7 +3098,7 @@
 
       if (this.debtSubTab === 'umum') {
         _origRenderDebtsBase();
-        wrap.innerHTML = tabsHtml + wrap.innerHTML;
+        wrap.innerHTML = summaryHtml + tabsHtml + wrap.innerHTML;
         return;
       }
 
@@ -3076,7 +3115,7 @@
       `;
 
       if (loans.length === 0) {
-        wrap.innerHTML = tabsHtml + headerActions + `<div class="surface bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada data pinjaman bank.<br>Tambahkan dengan bunga <b>Flat, Efektif, atau Anuitas</b>.</div>`;
+        wrap.innerHTML = summaryHtml + tabsHtml + headerActions + `<div class="surface bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada data pinjaman bank.<br>Tambahkan dengan bunga <b>Flat, Efektif, atau Anuitas</b>.</div>`;
         return;
       }
 
@@ -3149,7 +3188,7 @@
         `;
       }).join('');
 
-      wrap.innerHTML = tabsHtml + headerActions + cards;
+      wrap.innerHTML = summaryHtml + tabsHtml + headerActions + cards;
     };
 
     // Hook into dashboard / saveAndSync to refresh loan reminder banner
