@@ -626,7 +626,7 @@
     </div>
 
         <!-- Quick Action Floating Button (Ramah Satu Tangan) -->
-    <button type="button" id="ui-fab-add" onclick="app.openQuickAdd('expense')" class="fixed bottom-20 right-4 z-30 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white w-14 h-14 rounded-full shadow-xl shadow-blue-600/35 flex items-center justify-center transition-transform touch-fx" title="Catat Transaksi Cepat" aria-label="Catat Transaksi Cepat">
+    <button type="button" id="ui-fab-add" onclick="app.handleFabClick()" class="fixed bottom-20 right-4 z-30 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white w-14 h-14 rounded-full shadow-xl shadow-blue-600/35 flex items-center justify-center transition-transform touch-fx" title="Catat Transaksi Cepat" aria-label="Catat Transaksi Cepat">
       <span class="material-symbols-outlined text-[28px]">add</span>
     </button>
 
@@ -3116,6 +3116,31 @@
             <p class="text-sm font-extrabold mt-0.5">${this.formatRp(totalKewajiban)}</p>
           </div>
         </div>
+        ${activeLoans.length > 0 ? `
+        <div class="surface bg-white dark:bg-slate-800 rounded-2xl p-3 border border-blue-100 dark:border-blue-900/40 shadow-sm mb-3 space-y-2">
+          <p class="text-[10px] font-bold text-blue-600 uppercase tracking-wide">Rincian Sisa Pokok per Pinjaman</p>
+          ${activeLoans.map(l => {
+            const sched = this.calcLoanSchedule(l);
+            const paid = Math.max(0, parseInt(l.paidMonths, 10) || 0);
+            const totalTenor = sched.length || 1;
+            const sisaPokok = paid >= totalTenor ? 0 : (paid === 0 ? (Number(l.principal) || 0) : (Number(sched[paid - 1].remaining) || 0));
+            const pct = Math.min(100, Math.round((paid / totalTenor) * 100));
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs gap-2">
+                  <span class="font-bold text-main truncate">${this.esc(l.bankName || 'Pinjaman')}</span>
+                  <span class="font-extrabold text-blue-600 whitespace-nowrap">${this.formatRp(sisaPokok)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-600 rounded-full" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-[10px] text-slate-400 whitespace-nowrap">${paid}/${totalTenor} bln (${pct}%)</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>` : ''}
       `;
 
       const tabsHtml = `
@@ -3228,6 +3253,20 @@
     };
     setTimeout(() => { if (app.checkAndShowLoanReminders) app.checkAndShowLoanReminders(false); }, 600);
 
-  </script>
+  
+    app.handleFabClick = function() {
+      const activeView = document.querySelector('.page-view.active');
+      const viewId = activeView ? activeView.id : 'view-dashboard';
+      if (viewId === 'view-debts') {
+        if (this.debtSubTab === 'bank') {
+          if (this.openLoanModal) this.openLoanModal();
+        } else {
+          if (this.openModal) this.openModal('modalAddDebt');
+        }
+        return;
+      }
+      this.openQuickAdd('expense');
+    };
+</script>
 </body>
 </html>
