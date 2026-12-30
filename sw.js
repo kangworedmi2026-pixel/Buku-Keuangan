@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buku-keuangan-v3-cache-v9';
+const CACHE_NAME = 'buku-keuangan-v3-cache-v11';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

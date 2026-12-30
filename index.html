@@ -91,9 +91,15 @@
               <span class="material-symbols-outlined text-lg flex-shrink-0">expand_more</span>
             </button>
           </div>
-          <button type="button" onclick="app.nav('settings')" class="bg-white/15 hover:bg-white/25 p-2 rounded-xl backdrop-blur-sm touch-fx flex-shrink-0" title="Pengaturan">
-            <span class="material-symbols-outlined text-[20px] block">settings</span>
-          </button>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" onclick="app.syncToDrive(false)" class="bg-white/15 hover:bg-white/25 px-2.5 py-2 rounded-xl backdrop-blur-sm touch-fx flex items-center gap-1.5" title="Status & Sync Google Sheet">
+              <span id="ui-header-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="material-symbols-outlined text-[18px] block">cloud_sync</span>
+            </button>
+            <button type="button" onclick="app.nav('settings')" class="bg-white/15 hover:bg-white/25 p-2 rounded-xl backdrop-blur-sm touch-fx" title="Pengaturan">
+              <span class="material-symbols-outlined text-[20px] block">settings</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -618,6 +624,11 @@
         </div>
       </div>
     </div>
+
+        <!-- Quick Action Floating Button (Ramah Satu Tangan) -->
+    <button type="button" id="ui-fab-add" onclick="app.openQuickAdd('expense')" class="fixed bottom-20 right-4 z-30 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white w-14 h-14 rounded-full shadow-xl shadow-blue-600/35 flex items-center justify-center transition-transform touch-fx" title="Catat Transaksi Cepat" aria-label="Catat Transaksi Cepat">
+      <span class="material-symbols-outlined text-[28px]">add</span>
+    </button>
 
     <!-- ==================== BOTTOM NAVIGATION ==================== -->
     <nav class="nav-bar fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-100 px-2 py-2 flex items-center justify-around z-30">
@@ -2046,6 +2057,12 @@
           const json = await res.json();
           if (json.ok && json.data) {
             const d = json.data;
+            const prevCats = this.state.categories;
+            const prevLoans = Array.isArray(this.state.loans) ? this.state.loans : [];
+            const hasSheetCats = d.categories && (
+              (Array.isArray(d.categories.expense) && d.categories.expense.length > 0) ||
+              (Array.isArray(d.categories.income) && d.categories.income.length > 0)
+            );
             this.state = {
               activeBookId: d.activeBookId || d.books?.[0]?.id || 'b_default',
               hideBalance: Boolean(d.hideBalance),
@@ -2054,7 +2071,9 @@
               transactions: Array.isArray(d.transactions) ? d.transactions : [],
               debts: Array.isArray(d.debts) ? d.debts : [],
               savings: Array.isArray(d.savings) ? d.savings : [],
-              recurring: Array.isArray(d.recurring) ? d.recurring : []
+              recurring: Array.isArray(d.recurring) ? d.recurring : [],
+              loans: Array.isArray(d.loans) ? d.loans : prevLoans,
+              categories: hasSheetCats ? d.categories : prevCats
             };
             this.saveAndSync(true, true);
             const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -2629,7 +2648,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-sub mb-1">Tenor (Bulan)</label>
-            <input type="number" id="loanTenor" min="1" max="360" required value="12" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+            <input type="number" id="loanTenor" min="1" max="360" required value="12" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main" inputmode="numeric">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
@@ -2656,7 +2675,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-sub mb-1">Tgl Jatuh Tempo (1–28)</label>
-            <input type="number" id="loanDueDay" min="1" max="28" required value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+            <input type="number" id="loanDueDay" min="1" max="28" required value="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main" inputmode="numeric">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
@@ -2671,7 +2690,7 @@
         </div>
         <div id="loanPaidMonthsWrap" class="hidden">
           <label class="block text-[11px] font-bold text-sub mb-1">Angsuran Sudah Dibayar (Bulan)</label>
-          <input type="number" id="loanPaidMonths" min="0" max="360" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main">
+          <input type="number" id="loanPaidMonths" min="0" max="360" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-main" inputmode="numeric">
         </div>
         <button type="submit" id="loanSubmitBtn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm touch-fx mt-2">Simpan Pinjaman Bank</button>
       </form>
